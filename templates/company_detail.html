@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}{{ company.name }}{% endblock %}
+{% block content %}
+<section class="container py-5">
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="company-profile p-3">
+        {% if company.logo %}<img src="{{ company.logo }}" alt="{{ company.name }}" class="company-detail-logo">{% endif %}
+        <h1>{{ company.name }}</h1><p class="text-muted">{{ company.symbol }} · {{ company.sector }}</p>
+        <p>Verified quote source: <a href="{{ company.source_url }}" target="_blank" rel="noopener noreferrer">Open source ↗</a></p>
+        <p class="small text-muted">Quote timestamp: {{ company.data_as_of|date:'M d, Y H:i' }}</p>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item"><strong>Current Price:</strong> {{ company.current_price|floatformat:2 }}</li>
+          <li class="list-group-item"><strong>Price Change:</strong> {{ company.price_change|floatformat:2 }}</li>
+          <li class="list-group-item"><strong>Percentage Change:</strong> {{ company.percentage_change }}%</li>
+          <li class="list-group-item"><strong>Market Capitalization:</strong> {{ company.market_cap|floatformat:0 }}</li>
+          <li class="list-group-item"><strong>EPS:</strong> {{ company.eps|floatformat:2 }}</li>
+          <li class="list-group-item"><strong>P/E Ratio:</strong> {{ company.pe_ratio|floatformat:2 }}</li>
+          <li class="list-group-item"><strong>Book Value:</strong> {{ company.book_value|floatformat:2 }}</li>
+          <li class="list-group-item"><strong>ROE:</strong> {{ company.roe|floatformat:2 }}%</li>
+          <li class="list-group-item"><strong>Dividend:</strong> {{ company.dividend|floatformat:2 }}</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="article-box"><h3>Company information</h3><p>{{ company.description }}</p>
+        {% if company_news %}<div class="card mt-4 p-3"><h5>Verified related news</h5>{% for item in company_news %}<div class="mb-2"><a href="{% url 'news_detail' item.slug %}">{{ item.title }}</a></div>{% endfor %}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

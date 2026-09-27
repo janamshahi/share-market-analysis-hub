@@ -1,0 +1,147 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin workspace | Share Market Analysis Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">
+</head>
+<body class="admin-standalone">
+  <header class="admin-topbar">
+    <a class="admin-brand" href="{% url 'admin:index' %}">
+      <span class="admin-brand-mark"><i class="bi bi-graph-up-arrow"></i></span>
+      <span>Market Desk<small>ADMIN WORKSPACE</small></span>
+    </a>
+    <div class="admin-topbar-actions">
+      <a href="{% url 'home' %}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> View website</a>
+      <span class="admin-user-chip"><i class="bi bi-person-circle"></i> {{ user.get_short_name|default:user.username }}</span>
+      <form action="{% url 'admin:logout' %}" method="post">{% csrf_token %}<button type="submit"><i class="bi bi-box-arrow-right"></i> Sign out</button></form>
+    </div>
+  </header>
+
+  <div class="admin-layout">
+    <aside class="admin-sidebar" aria-label="Admin navigation">
+      <p class="admin-sidebar-label">WORKSPACE</p>
+      <a class="admin-sidebar-link active" href="{% url 'admin:index' %}"><i class="bi bi-grid-1x2"></i> Overview</a>
+      <p class="admin-sidebar-label">MARKET DESK</p>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_marketsummary_changelist' %}"><i class="bi bi-activity"></i> Market snapshots</a>
+      <a class="admin-sidebar-link" href="{{ chart_history_url }}"><i class="bi bi-bar-chart-line"></i> NEPSE chart history</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_company_changelist' %}"><i class="bi bi-buildings"></i> Companies</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_ipo_changelist' %}"><i class="bi bi-bank"></i> IPO notices</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_dividend_changelist' %}"><i class="bi bi-cash-coin"></i> Dividends</a>
+      <p class="admin-sidebar-label">PUBLISHING</p>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_news_changelist' %}"><i class="bi bi-newspaper"></i> News</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_analysis_changelist' %}"><i class="bi bi-graph-up"></i> Analysis</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_educationalarticle_changelist' %}"><i class="bi bi-book"></i> Education</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_video_changelist' %}"><i class="bi bi-play-btn"></i> Videos</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_marketevent_changelist' %}"><i class="bi bi-calendar-event"></i> Calendar events</a>
+      <p class="admin-sidebar-label">COMMUNITY</p>
+      <a class="admin-sidebar-link" href="{% url 'admin:auth_user_changelist' %}"><i class="bi bi-people"></i> Members</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_comment_changelist' %}"><i class="bi bi-chat-left-text"></i> Comments</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_contactmessage_changelist' %}"><i class="bi bi-inbox"></i> Contact inbox</a>
+      <a class="admin-sidebar-link" href="{% url 'admin:news_newslettersubscriber_changelist' %}"><i class="bi bi-envelope"></i> Subscribers</a>
+      <div class="admin-sidebar-footer"><i class="bi bi-shield-check"></i> Staff-only workspace</div>
+    </aside>
+
+    <main class="admin-main">
+      {% if messages %}
+        <div class="admin-message-stack">
+          {% for message in messages %}<div class="admin-message {{ message.tags }}"><i class="bi bi-info-circle"></i>{{ message }}</div>{% endfor %}
+        </div>
+      {% endif %}
+      <section class="admin-welcome">
+        <div class="admin-welcome-copy"><p class="admin-eyebrow">MARKET DESK / OVERVIEW</p><h1>Good day, {{ user.get_short_name|default:user.username }}</h1><p>Publishing, market data and community activity—at a glance.</p></div>
+        <div class="admin-welcome-actions"><span class="admin-date-chip"><i class="bi bi-calendar3"></i> {% now "l, F j" %}</span><a class="admin-primary-action" href="{% url 'admin:news_news_add' %}"><i class="bi bi-plus-lg"></i> Create news story</a></div>
+      </section>
+
+      <section class="admin-attention-grid" aria-label="Items needing attention">
+        <a class="admin-attention-card{% if pending_news %} is-pending{% endif %}" href="{% url 'admin:news_news_changelist' %}?is_published__exact=1&amp;is_verified__exact=0">
+          <span class="admin-attention-icon"><i class="bi bi-patch-exclamation"></i></span>
+          <span><small>Publishing queue</small><strong>{{ pending_news }} awaiting verification</strong></span>
+          <i class="bi bi-arrow-up-right"></i>
+        </a>
+        <a class="admin-attention-card{% if pending_comments %} is-pending{% endif %}" href="{% url 'admin:news_comment_changelist' %}?approved__exact=0">
+          <span class="admin-attention-icon"><i class="bi bi-chat-left-text"></i></span>
+          <span><small>Community</small><strong>{{ pending_comments }} comment{{ pending_comments|pluralize }} to review</strong></span>
+          <i class="bi bi-arrow-up-right"></i>
+        </a>
+        <a class="admin-attention-card{% if unread_messages %} is-pending{% endif %}" href="{% url 'admin:news_contactmessage_changelist' %}?is_read__exact=0">
+          <span class="admin-attention-icon"><i class="bi bi-inbox"></i></span>
+          <span><small>Contact inbox</small><strong>{{ unread_messages }} unread message{{ unread_messages|pluralize }}</strong></span>
+          <i class="bi bi-arrow-up-right"></i>
+        </a>
+      </section>
+
+      <section class="admin-stat-grid" aria-label="Portal summary">
+        {% for card in dashboard_cards %}
+          <a class="admin-stat-card{% if card.attention %} admin-stat-card-attention{% endif %}" href="{{ card.url }}">
+            <span class="admin-stat-icon"><i class="bi {{ card.icon }}"></i></span>
+            <span class="admin-stat-label">{{ card.label }}</span>
+            <strong>{{ card.count }}</strong>
+            <span class="admin-stat-link">{% if card.attention %}Needs attention{% else %}Open records{% endif %} <i class="bi bi-arrow-up-right"></i></span>
+          </a>
+        {% endfor %}
+      </section>
+
+      <section class="admin-market-status">
+        <div class="admin-panel-heading">
+          <div><p class="admin-eyebrow">OFFICIAL MARKET FEED</p><h2>NEPSE market snapshot</h2></div>
+          <form method="post" action="{{ market_refresh_url }}">{% csrf_token %}<button type="submit" class="admin-refresh-button"><i class="bi bi-arrow-clockwise"></i> Refresh now</button></form>
+        </div>
+        {% if latest_market %}
+          <div class="admin-market-metrics">
+            <div class="admin-market-index"><span>NEPSE Index</span><strong>{{ latest_market.nepse_index|floatformat:2 }}</strong></div>
+            <div><span>Daily change</span><strong>{{ latest_market.nepse_change|floatformat:2 }} ({{ latest_market.nepse_percentage|floatformat:2 }}%)</strong></div>
+            <div><span>Turnover</span><strong>{{ latest_market.turnover|floatformat:0 }}</strong></div>
+            <div><span>Transactions</span><strong>{{ latest_market.transactions }}</strong></div>
+            <div><span>Updated</span><strong>{{ latest_market.date|date:'M d, Y H:i' }}</strong></div>
+          </div>
+          <p class="admin-data-source">Source: {{ latest_market.source }}</p>
+        {% else %}
+          <p class="admin-feed-empty">No authorized official NEPSE snapshot is available. Configure <code>NEPSE_API_TOKEN</code> to enable this feed, then run <code>python manage.py refresh_nepse_data</code>.</p>
+        {% endif %}
+      </section>
+
+      <section class="admin-dashboard-panel admin-chart-feed-panel">
+        <div class="admin-panel-heading">
+          <div><p class="admin-eyebrow">AUTOMATIC CHART DATA</p><h2>NEPSE chart API history</h2></div>
+          <a href="{{ chart_history_url }}">Manage stored points <i class="bi bi-arrow-up-right"></i></a>
+        </div>
+        <div class="admin-chart-feed-summary"><span class="admin-chart-feed-indicator" aria-hidden="true"></span><p>Chart history is fetched automatically from <a href="{{ chart_provider_url }}" target="_blank" rel="noopener noreferrer">Merolagani</a> when the chart API is requested; manual Admin uploads are not required.</p></div>
+        {% if latest_chart_point %}
+          <div class="admin-chart-feed-meta"><span><strong>Latest index:</strong> {{ latest_chart_point.nepse_value|floatformat:2 }}</span><span>{{ latest_chart_point.date|date:'M d, Y H:i' }}</span><span>Source: {{ latest_chart_point.source }}</span><span>{{ chart_history_count }} stored points</span></div>
+        {% else %}
+          <p class="admin-feed-empty">No sourced chart history stored yet. Open the public chart to fetch the latest provider history.</p>
+        {% endif %}
+      </section>
+
+      <div class="admin-workspace-grid">
+        <section class="admin-dashboard-panel">
+          <div class="admin-panel-heading"><div><p class="admin-eyebrow">CONTENT WORKFLOW</p><h2>Recent news</h2></div><a href="{% url 'admin:news_news_changelist' %}">All stories <i class="bi bi-arrow-up-right"></i></a></div>
+          {% for article in latest_articles %}
+            <a class="admin-recent-article" href="{% url 'admin:news_news_change' article.pk %}">
+              <span class="admin-article-status {% if article.is_published and article.is_verified %}published{% else %}draft{% endif %}"></span>
+              <span><strong>{{ article.title }}</strong><small>{{ article.published_date|date:'M d, Y H:i' }} · {{ article.views }} views</small></span>
+              <span class="admin-article-label">{% if not article.is_published %}Draft{% elif not article.is_verified %}Needs verification{% else %}Published{% endif %}</span>
+            </a>
+          {% empty %}<p class="admin-feed-empty">No stories yet. Create a sourced update to get started.</p>{% endfor %}
+          <div class="admin-attention-note"><strong>Review queue</strong><span>{{ unread_messages }} unread message{{ unread_messages|pluralize }} · {{ pending_comments }} comment{{ pending_comments|pluralize }} to review</span></div>
+        </section>
+        <section class="admin-dashboard-panel">
+          <div class="admin-panel-heading"><div><p class="admin-eyebrow">SHORTCUTS</p><h2>Quick actions</h2></div></div>
+          <div class="admin-quick-actions">
+            {% for action in quick_actions %}<a href="{{ action.url }}"><span><i class="bi {{ action.icon }}"></i></span>{{ action.label }}<i class="bi bi-arrow-up-right"></i></a>{% endfor %}
+          </div>
+          <div class="admin-attention-note"><strong>Publishing checklist</strong><span>For public articles, include a source URL, verify the record, and enable publishing.</span></div>
+        </section>
+      </div>
+      <footer class="admin-dashboard-footer">Share Market Analysis Hub · Content and market operations</footer>
+    </main>
+  </div>
+</body>
+</html>

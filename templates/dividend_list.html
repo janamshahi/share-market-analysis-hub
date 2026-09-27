@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Dividend Center{% endblock %}
+{% block content %}
+<section class="page-banner"><div class="container"><h1>Dividend Center</h1></div></section>
+<section class="container py-5">
+  {% if items %}<div class="table-responsive"><table class="table table-striped align-middle">
+    <thead><tr><th>Company</th><th>Fiscal Year</th><th>Cash Dividend</th><th>Bonus Share</th><th>Right Share</th><th>Book Closure Date</th><th>AGM Date</th><th>Announcement Date</th><th>Status / Source</th></tr></thead>
+    <tbody>
+      {% for item in items %}
+        <tr><td>{{ item.company.name }}</td><td>{{ item.fiscal_year }}</td><td>{{ item.cash_dividend }}</td><td>{{ item.bonus_share }}</td><td>{{ item.right_share }}</td><td>{{ item.book_closure_date }}</td><td>{{ item.agm_date }}</td><td>{{ item.announcement_date }}</td><td><a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">Notice ↗</a> <span class="badge bg-secondary">{{ item.status }}</span></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>{% endif %}
+</section>
+{% endblock %}

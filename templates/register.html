@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Create your account | Share Market Analysis Hub{% endblock %}
+{% block content %}
+<section class="auth-page container py-5">
+  <div class="auth-card">
+    <div class="auth-intro">
+      <span class="auth-kicker">Join the community</span>
+      <h1>Create your free account</h1>
+      <p>Save market stories, follow analysis and keep your research in one place.</p>
+    </div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-success btn-lg w-100" type="submit">Create account</button>
+    </form>
+    <p class="auth-switch">Already registered? <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in</a></p>
+  </div>
+</section>
+{% endblock %}

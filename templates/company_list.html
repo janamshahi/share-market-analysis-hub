@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Company Directory{% endblock %}
+{% block content %}
+<section class="page-banner"><div class="container"><h1>Company Directory</h1><p class="mb-0">Quotes shown only when verified and updated within the last 24 hours.</p></div></section>
+<section class="container py-5">
+  <form method="get" class="row g-3 mb-4">
+    <div class="col-md-8"><input class="form-control" name="q" value="{{ query }}" placeholder="Search companies by name, symbol or sector"></div>
+    <div class="col-md-4"><button class="btn btn-success w-100" type="submit">Search</button></div>
+  </form>
+  {% if companies %}<div class="table-responsive"><table class="table table-light align-middle">
+    <thead><tr><th>Company</th><th>Symbol</th><th>Sector</th><th>Current Price</th><th>Change %</th><th>As of</th><th>Source</th></tr></thead>
+    <tbody>{% for company in companies %}
+      <tr><td><a href="{% url 'company_detail' company.symbol %}">{{ company.name }}</a></td><td>{{ company.symbol }}</td><td>{{ company.sector }}</td>
+      <td>{{ company.current_price|floatformat:2 }}</td><td class="{% if company.percentage_change >= 0 %}text-success{% else %}text-danger{% endif %}">{{ company.percentage_change }}%</td>
+      <td>{{ company.data_as_of|date:'M d, H:i' }}</td><td><a href="{{ company.source_url }}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Market News{% endblock %}
+{% block content %}
+<section class="page-banner"><div class="container"><h1>Market News</h1><nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li><li class="breadcrumb-item active" aria-current="page">Market News</li></ol></nav></div></section>
+{% if news %}<section class="container py-5"><div class="row g-4">{% for item in news %}<div class="col-md-6 col-xl-4"><article class="news-card h-100">{% if item.featured_image or item.image %}<img src="{{ item.featured_image|default:item.image }}" alt="{{ item.title }}">{% endif %}<div class="news-body">{% if item.category %}<span class="badge badge-green">{{ item.category.name }}</span>{% endif %}<h5>{{ item.title }}</h5><p>{{ item.summary }}</p><div class="meta-row small text-muted d-flex justify-content-between"><span>{{ item.author }}</span><span>{{ item.published_date|date:'M d, Y' }}</span></div><a class="d-block small mt-2" href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">View cited source ↗</a><div class="meta-row mt-2 small text-muted d-flex justify-content-between"><span>{{ item.views }} views</span><a href="{% url 'news_detail' item.slug %}">Read More</a></div></div></article></div>{% endfor %}</div></section>{% endif %}
+{% endblock %}

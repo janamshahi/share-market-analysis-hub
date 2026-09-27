@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}{{ article.title }}{% endblock %}
+{% block content %}
+<section class="container py-5">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <article class="article-box">
+        {% if article.category %}<span class="badge badge-green mb-3">{{ article.category.name }}</span>{% endif %}
+        <h1>{{ article.title }}</h1>
+        <div class="article-meta d-flex flex-wrap gap-3 text-muted small mb-3">
+          <span>By {{ article.author }}</span><span>{{ article.published_date|date:'F d, Y' }}</span><span>{{ article.views }} views</span>
+        </div>
+        <p class="small">Verified source: <a href="{{ article.source_url }}" target="_blank" rel="noopener noreferrer">{{ article.source_url }}</a></p>
+        {% if article.featured_image or article.image %}<img src="{{ article.featured_image|default:article.image }}" alt="{{ article.title }}" class="img-fluid rounded mb-4">{% endif %}
+        <p class="lead">{{ article.summary }}</p>
+        <div class="article-content">{{ article.content|linebreaks }}</div>
+        {% if user.is_authenticated %}<div class="mt-4"><a class="btn btn-outline-success" href="{% url 'toggle_bookmark' 'news' article.slug %}">Save Article</a></div>{% endif %}
+      </article>
+
+      <div class="article-box mt-5">
+        <h4>Comments</h4>
+        {% for comment in comments %}<div class="comment-item"><strong>{{ comment.user.username }}</strong><small class="text-muted d-block">{{ comment.created_at|date:'M d, Y' }}</small><p class="mb-0">{{ comment.comment }}</p></div>{% empty %}<p class="text-muted">No comments yet.</p>{% endfor %}
+        {% if user.is_authenticated %}<form method="post" class="mt-4">{% csrf_token %}{{ comment_form.as_p }}<button type="submit" class="btn btn-primary">Submit Comment</button></form>{% else %}<p>Please <a href="{% url 'login' %}">sign in</a> to leave a comment.</p>{% endif %}
+      </div>
+    </div>
+    <aside class="col-lg-4">
+      {% if related_articles %}<div class="sidebar-box"><h5>Related verified news</h5><ul class="sidebar-list">{% for item in related_articles %}<li><a href="{% url 'news_detail' item.slug %}">{{ item.title }}</a></li>{% endfor %}</ul></div>{% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

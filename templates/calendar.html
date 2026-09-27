@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Market Calendar{% endblock %}
+{% block content %}
+<section class="page-banner"><div class="container"><h1>Market Calendar</h1><p class="mb-0">Events are shown only after source verification.</p></div></section>
+<section class="container py-5">{% if events %}<div class="table-responsive"><table class="table table-light">
+  <thead><tr><th>Date</th><th>Title</th><th>Event Type</th><th>Description</th><th>Source</th></tr></thead>
+  <tbody>{% for event in events %}
+    <tr><td>{{ event.date }}</td><td>{{ event.title }}</td><td>{{ event.event_type }}</td><td>{{ event.description }}</td><td><a href="{{ event.source_url }}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>
+  {% endfor %}</tbody>
+</table></div>{% endif %}</section>
+{% endblock %}

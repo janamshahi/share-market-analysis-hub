@@ -1,0 +1,48 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"><link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block title %}{{ title }} | Market Desk{% endblock %}
+{% block header %}
+<header class="admin-topbar">
+  <a class="admin-brand" href="{% url 'admin:index' %}">
+    <span class="admin-brand-mark"><i class="bi bi-graph-up-arrow"></i></span>
+    <span>Market Desk<small>ADMIN WORKSPACE</small></span>
+  </a>
+  {% if has_permission %}
+  <div class="admin-topbar-actions">
+    <a href="{% url 'home' %}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> View website</a>
+    <span class="admin-user-chip"><i class="bi bi-person-circle"></i> {{ user.get_short_name|default:user.username }}</span>
+    <form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit"><i class="bi bi-box-arrow-right"></i> Sign out</button></form>
+  </div>
+  {% endif %}
+</header>
+{% endblock %}
+{% block nav-breadcrumbs %}
+<nav class="admin-custom-breadcrumbs" aria-label="Breadcrumbs">
+  <a href="{% url 'admin:index' %}"><i class="bi bi-grid-1x2"></i> Workspace</a>
+  {% if title %}<span aria-hidden="true">/</span><span>{{ title }}</span>{% endif %}
+</nav>
+{% endblock %}
+{% block nav-sidebar %}
+<aside class="admin-shell-sidebar" aria-label="Market Desk navigation">
+  <p class="admin-sidebar-label">MARKET DESK</p>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_marketsummary_changelist' %}"><i class="bi bi-activity"></i> Market snapshots</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_markethistory_changelist' %}"><i class="bi bi-bar-chart-line"></i> NEPSE chart history</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_company_changelist' %}"><i class="bi bi-buildings"></i> Companies</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_ipo_changelist' %}"><i class="bi bi-bank"></i> IPO notices</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_dividend_changelist' %}"><i class="bi bi-cash-coin"></i> Dividends</a>
+  <p class="admin-sidebar-label">PUBLISHING</p>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_news_changelist' %}"><i class="bi bi-newspaper"></i> News</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_analysis_changelist' %}"><i class="bi bi-graph-up"></i> Analysis</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_educationalarticle_changelist' %}"><i class="bi bi-book"></i> Education</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_video_changelist' %}"><i class="bi bi-play-btn"></i> Videos</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_marketevent_changelist' %}"><i class="bi bi-calendar-event"></i> Calendar events</a>
+  <p class="admin-sidebar-label">COMMUNITY</p>
+  <a class="admin-sidebar-link" href="{% url 'admin:auth_user_changelist' %}"><i class="bi bi-people"></i> Members</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_comment_changelist' %}"><i class="bi bi-chat-left-text"></i> Comments</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_contactmessage_changelist' %}"><i class="bi bi-inbox"></i> Contact inbox</a>
+  <a class="admin-sidebar-link" href="{% url 'admin:news_newslettersubscriber_changelist' %}"><i class="bi bi-envelope"></i> Subscribers</a>
+  <div class="admin-sidebar-footer"><i class="bi bi-shield-check"></i> Staff-only workspace</div>
+</aside>
+{% endblock %}
+{% block footer %}<div class="admin-shell-footer">Share Market Analysis Hub · Market Desk</div>{% endblock %}

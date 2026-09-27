@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<section class="page-banner"><div class="container"><h1>{{ item.title }}</h1><p class="mb-0">{{ item.author }} · {{ item.published_date|date:'M d, Y' }}</p></div></section>
+<section class="container py-5"><div class="article-box">
+  <p>Verified source: <a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">{{ item.source_url }}</a></p>
+  {% if item.image %}<img src="{{ item.image }}" class="img-fluid rounded mb-4" alt="{{ item.title }}">{% endif %}
+  <p class="lead">{{ item.summary }}</p><div class="article-content">{{ item.content|linebreaks }}</div>
+</div></section>
+{% endblock %}

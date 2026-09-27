@@ -1,0 +1,156 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Share Market Analysis Hub | News, IPO, analysis and education.">
+  <title>{% block title %}Share Market Analysis Hub{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+  {% block page_styles %}{% endblock %}
+</head>
+<body class="{% block page_body_class %}{% endblock %}">
+  <header>
+    <div class="top-header">
+      <div class="container d-flex align-items-center justify-content-between flex-wrap gap-3 py-2">
+        <div class="brand-wrap d-flex align-items-center gap-2">
+          <div class="brand-mark"><i class="bi bi-graph-up-arrow"></i></div>
+          <span class="fw-bold text-white">Share Market Analysis Hub</span>
+        </div>
+        <div class="d-flex align-items-center gap-3 flex-wrap justify-content-end">
+          <form class="d-flex align-items-center" action="{% url 'search' %}" method="get">
+            <input class="form-control form-control-sm search-box" type="text" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search...">
+          </form>
+          {% if market_summary %}
+            <span class="market-status text-white-50">Market Data:
+              <span class="text-success fw-semibold">Verified · {{ market_summary.date|date:'H:i' }}</span>
+            </span>
+          {% endif %}
+          {% if user.is_authenticated %}
+            <a href="{% url 'profile' %}" class="text-white text-decoration-none">Profile</a>
+            <a href="{% url 'bookmarks' %}" class="text-white text-decoration-none">Bookmarks</a>
+            <form action="{% url 'logout' %}" method="post" class="m-0">
+              {% csrf_token %}
+              <button type="submit" class="header-link-button">Logout</button>
+            </form>
+          {% else %}
+            <a href="{% url 'login' %}" class="text-white text-decoration-none">Login</a>
+            <a href="{% url 'register' %}" class="text-white text-decoration-none">Register</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-green shadow-sm sticky-top site-sticky-nav">
+      <div class="container">
+        <a class="navbar-brand fw-bold" href="{% url 'home' %}">SMAH</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+          <ul class="navbar-nav mx-auto gap-lg-2">
+            <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Home</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'news_list' %}">Market News</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'analysis_list' %}">Analysis</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'company_list' %}">Companies</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'ipo_list' %}">IPO</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'dividend_list' %}">Dividend</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'technical_analysis' %}">Technical Analysis</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'fundamental_analysis' %}">Fundamental Analysis</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'education_list' %}">Education</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'video_list' %}">Videos</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">About</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'contact' %}">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+  </nav>
+
+  {% if market_summary %}
+    <div class="ticker-bar">
+      <div class="container">
+        <div class="ticker-wrap">
+          <span class="ticker-label">NEPSE</span>
+            <span class="ticker-item">Index: <strong>{{ market_summary.nepse_index|floatformat:2 }}</strong></span>
+            <span class="ticker-item">Sensitive Index: <strong>{{ market_summary.sensitive_index|floatformat:2 }}</strong></span>
+            <span class="ticker-item">Turnover: <strong>{{ market_summary.turnover|floatformat:0 }}</strong></span>
+            <span class="ticker-item">Volume: <strong>{{ market_summary.volume|floatformat:0 }}</strong></span>
+            <span class="ticker-item">Transactions: <strong>{{ market_summary.transactions }}</strong></span>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if messages %}
+    <div class="container mt-3">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer mt-5">
+    <div class="container py-5">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <h5>Share Market Analysis Hub</h5>
+          <p class="mb-0">Your Hub for Share Market News, Analysis & Insights</p>
+        </div>
+        <div class="col-lg-2">
+          <h6>Quick Links</h6>
+          <ul class="list-unstyled footer-links">
+            <li><a href="{% url 'home' %}">Home</a></li>
+            <li><a href="{% url 'news_list' %}">Market News</a></li>
+            <li><a href="{% url 'analysis_list' %}">Analysis</a></li>
+            <li><a href="{% url 'company_list' %}">Companies</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h6>Resources</h6>
+          <ul class="list-unstyled footer-links">
+            <li><a href="{% url 'about' %}">About</a></li>
+            <li><a href="{% url 'contact' %}">Contact</a></li>
+            <li><a href="#">Privacy Policy</a></li>
+            <li><a href="#">Terms</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h6>Follow Us</h6>
+          <div class="social-icons">
+            <a href="#"><i class="bi bi-facebook"></i></a>
+            <a href="#"><i class="bi bi-youtube"></i></a>
+            <a href="#"><i class="bi bi-instagram"></i></a>
+            <a href="#"><i class="bi bi-twitter-x"></i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom text-center py-3">© 2026 Share Market Analysis Hub. All Rights Reserved.</div>
+  </footer>
+
+  <div class="disclaimer-bar py-3">
+    <div class="container small text-center">Share Market Analysis Hub provides market information, news, analysis, and educational content for informational purposes only. Nothing on this website should be considered financial or investment advice. Users should conduct their own research and consult qualified professionals before making investment decisions.</div>
+  </div>
+
+  <button id="backToTop" class="btn btn-success back-to-top" aria-label="Back to top"><i class="bi bi-chevron-up"></i></button>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {% block page_scripts %}{% endblock %}
+  <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<section class="container py-5"><article class="article-box">
+  <h1>{{ item.title }}</h1>
+  <div class="small text-muted mb-3">{{ item.published_date|date:'M d, Y' }} · {{ item.views }} views</div>
+  <p>{{ item.description }}</p>
+  <p>Verified source: <a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">Open source ↗</a></p>
+  <a class="btn btn-outline-primary" href="{{ item.video_url }}" target="_blank" rel="noopener noreferrer">Watch at source ↗</a>
+</article></section>
+{% endblock %}

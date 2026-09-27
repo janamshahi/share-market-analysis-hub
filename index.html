@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <title>Daymark — your day, in order</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: #f7f7f5;
+      --surface: #fff;
+      --ink: #20211f;
+      --muted: #898b86;
+      --line: #ecece8;
+      --accent: #52634c;
+      --accent-hover: #40513b;
+      --accent-soft: #edf1e9;
+      --danger: #bd5c50;
+      --shadow: 0 20px 60px rgb(38 41 32 / 6%), 0 2px 8px rgb(38 41 32 / 3%);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 76px 22px 48px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgb(227 232 219 / 44%), transparent 48%),
+        var(--page);
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .app {
+      width: min(100%, 480px);
+      margin: 0 auto;
+      animation: arrive 550ms cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 31px 2px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 25px;
+      height: 25px;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .brand-mark svg { width: 15px; height: 15px; }
+
+    .heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 3px 23px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(38px, 10vw, 47px);
+      font-weight: 400;
+      letter-spacing: -.055em;
+      line-height: 1.08;
+    }
+
+    .date {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .progress-label {
+      padding-bottom: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .card {
+      overflow: hidden;
+      border: 1px solid rgb(226 227 221 / 80%);
+      border-radius: 17px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .composer {
+      display: flex;
+      gap: 10px;
+      padding: 17px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .composer input {
+      min-width: 0;
+      flex: 1;
+      padding: 0 3px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .composer input::placeholder { color: #a6a8a2; }
+
+    .add-button {
+      display: inline-flex;
+      min-height: 40px;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 15px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 650;
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    .add-button:hover { background: var(--accent-hover); }
+    .add-button:active { transform: scale(.97); }
+    .add-button svg { width: 15px; height: 15px; }
+
+    .toolbar {
+      display: flex;
+      min-height: 53px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 19px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .filters { display: flex; gap: 4px; }
+
+    .filter {
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      transition: color 160ms ease, background 160ms ease;
+    }
+
+    .filter:hover { color: var(--ink); }
+    .filter[aria-pressed="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    .clear-button {
+      padding: 7px 0 7px 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      transition: color 150ms ease;
+    }
+
+    .clear-button:hover { color: var(--danger); }
+    .clear-button:disabled { cursor: default; opacity: .45; }
+
+    .task-list {
+      min-height: 71px;
+      margin: 0;
+      padding: 0 19px;
+      list-style: none;
+    }
+
+    .task {
+      display: flex;
+      min-height: 65px;
+      align-items: center;
+      gap: 13px;
+      border-bottom: 1px solid var(--line);
+      animation: task-in 260ms cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    .task:last-child { border-bottom: 0; }
+
+    .check {
+      position: relative;
+      display: grid;
+      width: 21px;
+      height: 21px;
+      flex: 0 0 21px;
+      place-items: center;
+      padding: 0;
+      border: 1.5px solid #d5d8d0;
+      border-radius: 50%;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+      transition: background 200ms ease, border-color 200ms ease, transform 200ms ease;
+    }
+
+    .check:hover { border-color: var(--accent); transform: scale(1.08); }
+    .check[aria-pressed="true"] {
+      transform: scale(1);
+      border-color: var(--accent);
+      background: var(--accent);
+      animation: check-pop 280ms cubic-bezier(.2,.9,.3,1.4);
+    }
+
+    .check svg {
+      width: 12px;
+      height: 12px;
+      transform: scale(0);
+      transition: transform 180ms cubic-bezier(.2,.9,.3,1.4);
+    }
+
+    .check[aria-pressed="true"] svg { transform: scale(1); }
+
+    .task-title {
+      min-width: 0;
+      flex: 1;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+      transition: color 180ms ease;
+    }
+
+    .task.is-complete .task-title {
+      color: #a5a7a1;
+      text-decoration: line-through;
+      text-decoration-color: #b8bcb4;
+    }
+
+    .delete-button {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      place-items: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #a9aaa5;
+      cursor: pointer;
+      opacity: 0;
+      transition: color 150ms ease, background 150ms ease, opacity 150ms ease;
+    }
+
+    .task:hover .delete-button, .delete-button:focus-visible { opacity: 1; }
+    .delete-button:hover { background: #fbefed; color: var(--danger); }
+    .delete-button svg { width: 16px; height: 16px; }
+
+    .empty-state {
+      display: grid;
+      min-height: 148px;
+      place-content: center;
+      gap: 7px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .empty-state strong { color: var(--ink); font-size: 14px; font-weight: 600; }
+
+    .card-footer {
+      display: flex;
+      min-height: 49px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .save-indicator { display: inline-flex; align-items: center; gap: 6px; }
+    .save-dot { width: 6px; height: 6px; border-radius: 50%; background: #91a389; }
+
+    .storage-error {
+      margin: 12px 3px 0;
+      color: var(--danger);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .credit {
+      margin: 22px 0 0;
+      color: #a4a59f;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 3px solid rgb(117 139 105 / 45%);
+      outline-offset: 3px;
+    }
+
+    @keyframes arrive {
+      from { opacity: 0; transform: translateY(9px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes task-in {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes check-pop {
+      0% { transform: scale(.88); }
+      65% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #171916;
+        --surface: #20221f;
+        --ink: #e9eae5;
+        --muted: #a0a39b;
+        --line: #32352f;
+        --accent: #a5b69a;
+        --accent-hover: #bac9b0;
+        --accent-soft: #30372d;
+        --danger: #e58e80;
+        --shadow: 0 20px 60px rgb(0 0 0 / 20%), 0 2px 8px rgb(0 0 0 / 10%);
+      }
+      body {
+        background:
+          radial-gradient(ellipse at 50% 0%, rgb(62 76 55 / 25%), transparent 48%),
+          var(--page);
+      }
+      .brand-mark { color: #20221f; }
+      .card { border-color: #353831; }
+      .composer input::placeholder { color: #777b73; }
+      .add-button { color: #20221f; }
+      .check { border-color: #555a50; }
+      .task.is-complete .task-title { color: #777b73; text-decoration-color: #656a60; }
+      .delete-button:hover { background: #432d2a; }
+      .save-dot { background: #a5b69a; }
+    }
+
+    @media (hover: none) {
+      .delete-button { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 45px 16px 32px; }
+      .heading { align-items: flex-start; }
+      .progress-label { padding-top: 10px; }
+      .composer { padding: 13px; }
+      .toolbar { padding: 0 13px; }
+      .task-list { padding: 0 14px; }
+      .filter { padding-inline: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topline">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="m6 12.5 4 4 8-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      Daymark
+    </div>
+
+    <header class="heading">
+      <div>
+        <h1>Today</h1>
+        <p class="date" id="today-date"></p>
+      </div>
+      <span class="progress-label" id="progress-label" aria-live="polite"></span>
+    </header>
+
+    <section class="card" aria-label="Your tasks">
+      <form class="composer" id="task-form">
+        <input id="task-input" type="text" maxlength="180" placeholder="What needs to get done?" autocomplete="off" aria-label="New task">
+        <button class="add-button" type="submit">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Add task
+        </button>
+      </form>
+
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="Filter tasks">
+          <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="filter" type="button" data-filter="active" aria-pressed="false">Active</button>
+          <button class="filter" type="button" data-filter="completed" aria-pressed="false">Done</button>
+        </div>
+        <button class="clear-button" id="clear-completed" type="button">Clear completed</button>
+      </div>
+
+      <ul class="task-list" id="task-list" aria-label="Tasks"></ul>
+
+      <footer class="card-footer">
+        <span id="task-count"></span>
+        <span class="save-indicator"><span class="save-dot" aria-hidden="true"></span> Saved on this device</span>
+      </footer>
+    </section>
+
+    <p class="storage-error" id="storage-error" role="status" hidden></p>
+    <p class="credit">A little more room for what matters.</p>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "daymark-tasks-v1";
+      const starterTasks = [
+        { id: "starter-1", title: "Plan the week ahead", completed: false },
+        { id: "starter-2", title: "Take a proper lunch break", completed: true },
+        { id: "starter-3", title: "Send the project update", completed: false }
+      ];
+      const list = document.querySelector("#task-list");
+      const form = document.querySelector("#task-form");
+      const input = document.querySelector("#task-input");
+      const count = document.querySelector("#task-count");
+      const progress = document.querySelector("#progress-label");
+      const clearCompleted = document.querySelector("#clear-completed");
+      const storageError = document.querySelector("#storage-error");
+      let filter = "all";
+      let storageAvailable = true;
+      let tasks = loadTasks();
+
+      document.querySelector("#today-date").textContent = new Intl.DateTimeFormat(undefined, {
+        weekday: "long", month: "long", day: "numeric"
+      }).format(new Date());
+
+      function loadTasks() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved === null) return starterTasks.map(task => ({ ...task }));
+          const parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed) || !parsed.every(task =>
+            task && typeof task.id === "string" && typeof task.title === "string" &&
+            typeof task.completed === "boolean")) {
+            throw new Error("Saved task data has an unexpected format.");
+          }
+          return parsed;
+        } catch (error) {
+          storageAvailable = false;
+          showStorageError(`Your saved tasks could not be read. Changes may not persist. ${error.message}`);
+          return starterTasks.map(task => ({ ...task }));
+        }
+      }
+
+      function showStorageError(message) {
+        storageError.textContent = message;
+        storageError.hidden = false;
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+          storageAvailable = true;
+          storageError.hidden = true;
+        } catch (error) {
+          storageAvailable = false;
+          showStorageError(`Could not save your tasks in this browser. ${error.message}`);
+        }
+      }
+
+      function makeIcon(path, attributes = {}) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 20 20");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("aria-hidden", "true");
+        Object.entries(attributes).forEach(([name, value]) => svg.setAttribute(name, value));
+        const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        shape.setAttribute("d", path);
+        shape.setAttribute("stroke", "currentColor");
+        shape.setAttribute("stroke-width", "2");
+        shape.setAttribute("stroke-linecap", "round");
+        shape.setAttribute("stroke-linejoin", "round");
+        svg.append(shape);
+        return svg;
+      }
+
+      function render() {
+        list.replaceChildren();
+        const visibleTasks = tasks.filter(task =>
+          filter === "all" || (filter === "active" && !task.completed) ||
+          (filter === "completed" && task.completed));
+
+        if (visibleTasks.length === 0) {
+          const empty = document.createElement("li");
+          empty.className = "empty-state";
+          const title = document.createElement("strong");
+          const detail = document.createElement("span");
+          if (tasks.length === 0) {
+            title.textContent = "A fresh start.";
+            detail.textContent = "Add a task to make today yours.";
+          } else {
+            title.textContent = filter === "active" ? "All caught up." : "Nothing here just yet.";
+            detail.textContent = filter === "active" ? "You’ve finished everything on your list." : "Your tasks will show up here.";
+          }
+          empty.append(title, detail);
+          list.append(empty);
+        } else {
+          visibleTasks.forEach(task => {
+            const row = document.createElement("li");
+            row.className = `task${task.completed ? " is-complete" : ""}`;
+
+            const check = document.createElement("button");
+            check.type = "button";
+            check.className = "check";
+            check.setAttribute("aria-pressed", String(task.completed));
+            check.setAttribute("aria-label", `${task.completed ? "Mark incomplete" : "Complete"}: ${task.title}`);
+            check.append(makeIcon("m4 10 4 4 8-8"));
+            check.addEventListener("click", () => {
+              task.completed = !task.completed;
+              persist();
+              render();
+            });
+
+            const title = document.createElement("span");
+            title.className = "task-title";
+            title.textContent = task.title;
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "delete-button";
+            remove.setAttribute("aria-label", `Delete: ${task.title}`);
+            remove.append(makeIcon("M5 5l10 10M15 5 5 15"));
+            remove.addEventListener("click", () => {
+              tasks = tasks.filter(item => item.id !== task.id);
+              persist();
+              render();
+            });
+
+            row.append(check, title, remove);
+            list.append(row);
+          });
+        }
+
+        const remaining = tasks.filter(task => !task.completed).length;
+        const completed = tasks.length - remaining;
+        count.textContent = `${remaining} ${remaining === 1 ? "task" : "tasks"} left`;
+        progress.textContent = tasks.length ? `${completed} of ${tasks.length} done` : "Ready when you are";
+        clearCompleted.disabled = completed === 0;
+        document.querySelectorAll(".filter").forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.filter === filter));
+        });
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const title = input.value.trim();
+        if (!title) {
+          input.focus();
+          return;
+        }
+        tasks.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, title, completed: false });
+        filter = "all";
+        input.value = "";
+        persist();
+        render();
+        input.focus();
+      });
+
+      document.querySelectorAll(".filter").forEach(button => {
+        button.addEventListener("click", () => {
+          filter = button.dataset.filter;
+          render();
+        });
+      });
+
+      clearCompleted.addEventListener("click", () => {
+        tasks = tasks.filter(task => !task.completed);
+        persist();
+        render();
+      });
+
+      if (!storageAvailable) {
+        storageError.hidden = false;
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
