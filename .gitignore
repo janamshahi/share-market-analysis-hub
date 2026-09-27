@@ -19,3 +19,16 @@ env/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Unrelated local projects and scaffolds in the original workspace.
+/analysis/
+/companies/
+/education/
+/ipo/
+/market/
+/users/
+/restaurant/
+/templates/restaurant/
+/static/css/restaurant.css
+/index.html
+/setup_portal.py

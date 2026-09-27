@@ -1,1 +1,0 @@
-{% extends "restaurant/base.html" %}{% block content %}<div class="container narrow py-5"><h1>{{ title }}</h1><form method="post" class="card p-4 mt-3">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Create account</button></form></div>{% endblock %}

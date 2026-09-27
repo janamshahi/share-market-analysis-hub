@@ -25,7 +25,6 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     'news',
-    'restaurant',
 ]
 
 MIDDLEWARE = [
