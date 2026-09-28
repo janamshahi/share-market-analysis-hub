@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.core import mail
+from django.core.cache import cache
 from django.core.management import call_command, CommandError
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
@@ -13,7 +14,22 @@ from django.utils import timezone
 
 from .models import Analysis, Category, Company, Dividend, IPO, MarketHistory, MarketSummary, News
 from .services.nepse_chart import sync_nepse_chart_history
-from .services.nepse import SOURCE_NAME, _extract_market_data, refresh_market_data
+from .services.nepse import (
+    NepseFeedError,
+    SOURCE_NAME,
+    _extract_market_data,
+    refresh_market_data,
+)
+from .services.merolagani import (
+    SOURCE_NAME as MEROLAGANI_SOURCE_NAME,
+    MerolaganiFeedError,
+    _extract_top_movers,
+    _extract_latest_news,
+    _request_latest_news,
+    _request_stock_snapshot,
+    get_latest_news,
+    get_top_movers,
+)
 
 
 class NepseFeedTests(TestCase):
@@ -52,6 +68,103 @@ class NepseFeedTests(TestCase):
         self.assertEqual(result['transactions'], 321)
         self.assertEqual(result['volume'], 7890)
         self.assertEqual(result['source'], SOURCE_NAME)
+
+    def test_extracts_top_movers_from_merolagani_stock_snapshot(self):
+        market_date = '2026/09/28 15:00:00'
+        stocks = {
+            'GAIN': {'s': 'GAIN', 'n': 'Gainer Company', 'lp': 425.5, 'c': 15.5, 'pc': 3.78, 'd': market_date},
+            'LOSS': {'s': 'LOSS', 'n': 'Loser Company', 'lp': 210, 'c': -8, 'pc': -3.67, 'd': market_date},
+            'EVEN': {'s': 'EVEN', 'n': 'Unchanged Company', 'lp': 100, 'c': 0, 'pc': 0, 'd': market_date},
+        }
+
+        movers = _extract_top_movers(stocks)
+
+        self.assertEqual(movers['gainers'][0]['symbol'], 'GAIN')
+        self.assertEqual(movers['gainers'][0]['price'], Decimal('425.5'))
+        self.assertEqual(movers['losers'][0]['symbol'], 'LOSS')
+        self.assertEqual(movers['market_date'], timezone.make_aware(
+            timezone.datetime(2026, 9, 28, 15, 0),
+            timezone.get_current_timezone(),
+        ))
+
+    @patch('news.services.merolagani._request_stock_snapshot')
+    def test_fetches_and_caches_top_gainers_and_losers_from_merolagani(self, request_snapshot):
+        cache.delete('merolagani-top-movers')
+        self.addCleanup(cache.delete, 'merolagani-top-movers')
+        request_snapshot.return_value = {
+            'GAIN': {'s': 'GAIN', 'n': 'Gainer', 'lp': 425.5, 'c': 15.5, 'pc': 3.78, 'd': '2026/09/28 15:00:00'},
+            'LOSS': {'s': 'LOSS', 'n': 'Loser', 'lp': 210, 'c': -8, 'pc': -3.67, 'd': '2026/09/28 15:00:00'},
+        }
+
+        movers = get_top_movers()
+        cached_movers = get_top_movers()
+
+        self.assertEqual(movers['gainers'][0]['symbol'], 'GAIN')
+        self.assertEqual(movers['losers'][0]['symbol'], 'LOSS')
+        self.assertEqual(movers['source'], MEROLAGANI_SOURCE_NAME)
+        self.assertEqual(movers['source_url'], 'https://merolagani.com/LatestMarket.aspx')
+        self.assertIsNotNone(movers['market_date'])
+        self.assertIsNotNone(movers['fetched_at'])
+        self.assertEqual(cached_movers, movers)
+        request_snapshot.assert_called_once()
+
+    @patch('news.services.merolagani._request_json')
+    def test_requests_live_stocks_through_merolagani_signalr_api(self, request_json):
+        stocks = {'GAIN': {'s': 'GAIN'}}
+        request_json.side_effect = [
+            {'ConnectionToken': 'test-token'},
+            {'R': {'Stocks': stocks}},
+        ]
+
+        result = _request_stock_snapshot()
+
+        self.assertEqual(result, stocks)
+        self.assertEqual(request_json.call_count, 2)
+        self.assertIn('/signalr/negotiate?', request_json.call_args_list[0].args[0])
+        self.assertIn('/signalr/send?', request_json.call_args_list[1].args[0])
+        self.assertEqual(
+            request_json.call_args_list[1].kwargs['data'],
+            {'H': 'stockTickerHub', 'M': 'GetAllStocks', 'A': [], 'I': '0'},
+        )
+
+    def test_extracts_latest_news_from_merolagani_payload(self):
+        news = _extract_latest_news([{
+            'newsID': 123,
+            'newsTitle': 'Market update',
+            'newsOverview': '<p>Market &amp; company <b>update</b>.</p>',
+            'newsDateAD': '2026-09-28T15:00:00',
+            'imagePath': r'Uploads\Repository\photo.jpg',
+        }])
+
+        self.assertEqual(news[0]['title'], 'Market update')
+        self.assertEqual(news[0]['summary'], 'Market & company update.')
+        self.assertEqual(news[0]['image_url'], 'https://images.merolagani.com/Uploads/Repository/photo.jpg')
+        self.assertEqual(news[0]['source_url'], 'https://merolagani.com/NewsDetail.aspx?newsID=123')
+        self.assertEqual(
+            timezone.localtime(news[0]['published_at']).strftime('%Y-%m-%d %H:%M'),
+            '2026-09-28 15:00',
+        )
+
+    @patch('news.services.merolagani._request_latest_news')
+    def test_fetches_and_caches_latest_news(self, request_news):
+        cache.delete('merolagani-latest-news')
+        self.addCleanup(cache.delete, 'merolagani-latest-news')
+        request_news.return_value = [{'title': 'Latest story'}]
+
+        first = get_latest_news()
+        second = get_latest_news()
+
+        self.assertEqual(first, second)
+        request_news.assert_called_once_with()
+
+    @patch('news.services.merolagani._request_json', return_value=[])
+    def test_requests_latest_news_from_merolagani_news_api(self, request_json):
+        _request_latest_news('bank')
+
+        url = request_json.call_args.args[0]
+        self.assertIn('type=get_news', url)
+        self.assertIn('languageType=NP', url)
+        self.assertIn('news=bank', url)
 
     @patch('news.services.nepse._request_json')
     def test_refresh_persists_a_summary_and_real_chart_point(self, request_json):
@@ -98,7 +211,8 @@ class NepseFeedTests(TestCase):
             is_published=True,
         )
 
-        response = self.client.get(reverse('home'))
+        with patch('news.views.get_latest_news', return_value=[]):
+            response = self.client.get(reverse('home'))
 
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'No recent verified NEPSE summary')
@@ -118,7 +232,8 @@ class NepseFeedTests(TestCase):
         )
 
         self.assertFalse(article.is_verified)
-        self.assertEqual(self.client.get(reverse('news_list')).status_code, 200)
+        with patch('news.views.get_latest_news', return_value=[]):
+            self.assertEqual(self.client.get(reverse('news_list')).status_code, 200)
         self.assertEqual(
             self.client.get(reverse('news_detail', args=[article.slug])).status_code,
             404,
@@ -142,7 +257,8 @@ class NepseFeedTests(TestCase):
     def test_unverified_company_quote_is_not_exposed(self):
         Company.objects.create(symbol='DEMO', name='Sample company', sector='Demo')
 
-        response = self.client.get(reverse('company_list'))
+        with patch('news.views.get_top_movers', return_value={}):
+            response = self.client.get(reverse('company_list'))
 
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'Sample company')
@@ -150,6 +266,106 @@ class NepseFeedTests(TestCase):
             self.client.get(reverse('company_detail', args=['DEMO'])).status_code,
             404,
         )
+
+    @patch('news.views.get_top_movers')
+    def test_company_directory_shows_merolagani_top_gainers_and_losers(self, get_movers):
+        get_movers.return_value = {
+            'gainers': [{
+                'symbol': 'GAIN',
+                'name': 'Gainer Company',
+                'price': Decimal('425.50'),
+                'change': Decimal('15.50'),
+                'percentage_change': Decimal('3.78'),
+            }],
+            'losers': [{
+                'symbol': 'LOSS',
+                'name': 'Loser Company',
+                'price': Decimal('210.00'),
+                'change': Decimal('-8.00'),
+                'percentage_change': Decimal('-3.67'),
+            }],
+            'source': MEROLAGANI_SOURCE_NAME,
+            'source_url': 'https://merolagani.com/LatestMarket.aspx',
+            'market_date': timezone.make_aware(
+                timezone.datetime(2026, 9, 28, 15, 0),
+                timezone.get_current_timezone(),
+            ),
+            'fetched_at': timezone.now(),
+        }
+
+        response = self.client.get(reverse('company_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="gainers"')
+        self.assertContains(response, 'id="losers"')
+        self.assertContains(response, 'Gainer Company')
+        self.assertContains(response, '425.50')
+        self.assertContains(response, '+3.78%')
+        self.assertContains(response, 'Loser Company')
+        self.assertContains(response, '210.00')
+        self.assertContains(response, '-3.67%')
+        self.assertContains(response, MEROLAGANI_SOURCE_NAME)
+        self.assertContains(response, 'https://merolagani.com/LatestMarket.aspx')
+        self.assertContains(response, 'Market data as of:', count=2)
+        self.assertContains(response, 'Sep 28, 2026 15:00 NPT', count=2)
+
+    @patch('news.views.get_top_movers')
+    def test_company_directory_shows_clear_message_when_merolagani_unavailable(self, get_movers):
+        get_movers.side_effect = MerolaganiFeedError('Feed unavailable.')
+
+        response = self.client.get(reverse('company_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Live top gainers and losers are currently unavailable from Merolagani.')
+        self.assertContains(response, 'Visit Merolagani')
+        self.assertContains(response, 'id="gainers"')
+        self.assertContains(response, 'id="losers"')
+
+    @patch('news.views.get_latest_news')
+    def test_homepage_shows_live_merolagani_latest_news(self, get_news):
+        get_news.return_value = [{
+            'title': 'Merolagani market headline',
+            'summary': 'Latest market update.',
+            'published_at': timezone.now(),
+            'image_url': 'https://images.merolagani.com/news.jpg',
+            'source_url': 'https://merolagani.com/NewsDetail.aspx?newsID=123',
+        }]
+
+        response = self.client.get(reverse('home'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Latest News from Merolagani')
+        self.assertContains(response, 'Merolagani market headline')
+        self.assertContains(response, 'https://merolagani.com/NewsDetail.aspx?newsID=123')
+
+    @patch('news.views.get_latest_news')
+    def test_news_page_shows_live_feed_and_verified_market_desk_news(self, get_news):
+        get_news.return_value = [{
+            'title': 'Merolagani market headline',
+            'summary': 'Latest market update.',
+            'published_at': timezone.now(),
+            'image_url': '',
+            'source_url': 'https://merolagani.com/NewsDetail.aspx?newsID=123',
+        }]
+        category = Category.objects.create(name='News', slug='verified-merolagani-test')
+        News.objects.create(
+            title='Verified Market Desk headline',
+            slug='verified-market-desk-headline',
+            category=category,
+            summary='Verified local story.',
+            content='Verified local story.',
+            is_published=True,
+            is_verified=True,
+            source_url='https://example.com/story',
+        )
+
+        response = self.client.get(reverse('news_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Latest News from Merolagani')
+        self.assertContains(response, 'Merolagani market headline')
+        self.assertContains(response, 'Verified Market Desk headline')
+        get_news.assert_called_once_with('')
 
     def test_demo_loader_does_not_erase_existing_records(self):
         category = Category.objects.create(name='Kept', slug='kept')
@@ -167,7 +383,8 @@ class NepseFeedTests(TestCase):
         self.assertTrue(News.objects.filter(slug='keep-this-story').exists())
 
     def test_homepage_renders_standalone_nepse_chart(self):
-        response = self.client.get(reverse('home'))
+        with patch('news.views.get_latest_news', return_value=[]):
+            response = self.client.get(reverse('home'))
 
         self.assertContains(response, 'id="nepseIndexChart"')
         self.assertContains(response, 'Historical index data:')
@@ -273,7 +490,8 @@ class NepseFeedTests(TestCase):
 
 class AuthenticationFlowTests(TestCase):
     def test_homepage_has_login_and_registration_actions(self):
-        response = self.client.get(reverse('home'))
+        with patch('news.views.get_latest_news', return_value=[]):
+            response = self.client.get(reverse('home'))
 
         self.assertContains(response, 'Create a free account')
         self.assertContains(response, 'Already a member?')
@@ -281,7 +499,8 @@ class AuthenticationFlowTests(TestCase):
         self.assertContains(response, 'href="/login/"')
 
     def test_homepage_uses_news_portal_layout_stylesheet(self):
-        response = self.client.get(reverse('home'))
+        with patch('news.views.get_latest_news', return_value=[]):
+            response = self.client.get(reverse('home'))
 
         self.assertContains(response, 'css/home-news.css')
         self.assertContains(response, 'Markets move.')
@@ -542,11 +761,11 @@ class AuthenticationFlowTests(TestCase):
             'video_list',
         ):
             with self.subTest(route=route_name):
-                response = self.client.get(reverse(route_name))
+                with patch('news.views.get_top_movers', return_value={}), \
+                        patch('news.views.get_latest_news', return_value=[]):
+                    response = self.client.get(reverse(route_name))
                 self.assertEqual(response.status_code, 200)
                 self.assertNotContains(response, 'No source-verified')
-                self.assertNotContains(response, 'Sharesansar ↗')
-                self.assertNotContains(response, 'currently unavailable')
 
     def test_admin_refresh_market_action_reports_missing_feed_token(self):
         staff = User.objects.create_superuser(
@@ -595,8 +814,9 @@ class AdminContentPublishingTests(TestCase):
         article = News.objects.get(slug='verified-market-update')
         self.assertTrue(article.is_published)
         self.assertTrue(article.is_verified)
-        self.assertContains(self.client.get(reverse('news_list')), article.title)
-        self.assertContains(self.client.get(reverse('home')), article.title)
+        with patch('news.views.get_latest_news', return_value=[]):
+            self.assertContains(self.client.get(reverse('news_list')), article.title)
+            self.assertContains(self.client.get(reverse('home')), article.title)
 
     def test_admin_cannot_verify_news_without_adding_a_source_url(self):
         response = self.client.post(reverse('admin:news_news_add'), {

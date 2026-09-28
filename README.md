@@ -28,10 +28,10 @@ Settings can be supplied through environment variables:
 | `DJANGO_SECRET_KEY` | Secret key; set a unique secret outside local development. |
 | `DJANGO_DEBUG` | Django debug mode; defaults to `True` for local development. |
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hostnames; defaults to localhost addresses. |
-| `NEPSE_API_TOKEN` | Optional authorized official NEPSE API token for current market summaries. |
+| `NEPSE_API_TOKEN` | Authorized official NEPSE API token for current market summaries. |
 | `NEPSE_API_BASE_URL` | Optional official NEPSE API base URL. |
 
-The historical NEPSE chart uses sourced daily index data from Merolagani. Official summary metrics such as turnover are only displayed when supplied by the configured official feed; demo database values are excluded from public views.
+The historical NEPSE chart and live top-gainer/top-loser lists use Merolagani market data; top movers are cached for 60 seconds. The homepage and Market News page show the latest Merolagani news feed, cached for 180 seconds, alongside editor-verified Market Desk articles. Official NEPSE summary metrics such as turnover require an authorized `NEPSE_API_TOKEN`. Demo database values are excluded from public market views.
 
 ## Tests
 

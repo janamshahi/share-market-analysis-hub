@@ -21,6 +21,7 @@ from .services.nepse_chart import (
     sync_nepse_chart_history,
 )
 from .services.nepse import NepseFeedError, refresh_market_data
+from .services.merolagani import MerolaganiFeedError, get_latest_news, get_top_movers
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +126,13 @@ def home(request):
         featured_news = list(news[:3])
     breaking = list(news.filter(is_breaking=True)[:3])
     latest_news = list(news.exclude(pk__in=[item.pk for item in featured_news])[:6])
+    try:
+        latest_market_news = get_latest_news()
+        market_news_error = None
+    except MerolaganiFeedError as exc:
+        logger.warning('Unable to load latest news from Merolagani: %s', exc)
+        latest_market_news = []
+        market_news_error = 'Latest news from Merolagani is currently unavailable.'
     analysis = list(Analysis.objects.filter(is_published=True, is_verified=True).order_by('-published_date')[:4])
     companies = list(Company.objects.filter(
         is_verified=True,
@@ -144,6 +152,8 @@ def home(request):
         'featured_news': featured_news,
         'breaking': breaking,
         'latest_news': latest_news,
+        'latest_market_news': latest_market_news,
+        'market_news_error': market_news_error,
         'analysis': analysis,
         'companies': companies,
         'open_ipos': open_ipos,
@@ -165,7 +175,19 @@ def news_list(request):
     query = request.GET.get('q', '')
     if query:
         queryset = queryset.filter(Q(title__icontains=query) | Q(summary__icontains=query) | Q(content__icontains=query))
-    return render(request, 'news_list.html', {'news': queryset, 'query': query})
+    try:
+        latest_market_news = get_latest_news(query)
+        market_news_error = None
+    except MerolaganiFeedError as exc:
+        logger.warning('Unable to load latest news from Merolagani: %s', exc)
+        latest_market_news = []
+        market_news_error = 'Latest news from Merolagani is currently unavailable.'
+    return render(request, 'news_list.html', {
+        'news': queryset,
+        'query': query,
+        'latest_market_news': latest_market_news,
+        'market_news_error': market_news_error,
+    })
 
 
 def news_detail(request, slug):
@@ -224,7 +246,19 @@ def company_list(request):
     )
     if q:
         queryset = queryset.filter(Q(name__icontains=q) | Q(symbol__icontains=q) | Q(sector__icontains=q))
-    return render(request, 'company_list.html', {'companies': queryset.order_by('-market_cap'), 'query': q})
+    movers = None
+    movers_error = None
+    try:
+        movers = get_top_movers()
+    except MerolaganiFeedError as exc:
+        logger.warning('Unable to load top gainers and losers: %s', exc)
+        movers_error = 'Live top gainers and losers are currently unavailable from Merolagani.'
+    return render(request, 'company_list.html', {
+        'companies': queryset.order_by('-market_cap'),
+        'query': q,
+        'market_movers': movers,
+        'market_movers_error': movers_error,
+    })
 
 
 def company_detail(request, symbol):

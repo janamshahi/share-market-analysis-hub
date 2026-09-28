@@ -1,0 +1,217 @@
+.company-market-page {
+  --company-ink: #17251f;
+  --company-muted: #718078;
+  --company-line: #e4eae6;
+  --company-green: #126b4c;
+}
+
+.company-market-nav {
+  display: flex;
+  gap: .6rem;
+  margin-bottom: 1.2rem;
+  overflow-x: auto;
+}
+
+.company-market-nav a {
+  align-items: center;
+  background: #f3f7f4;
+  border: 1px solid var(--company-line);
+  border-radius: 5px;
+  color: var(--company-green);
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: .82rem;
+  font-weight: 700;
+  gap: .4rem;
+  padding: .65rem .8rem;
+  text-decoration: none;
+}
+
+.company-market-nav a:hover {
+  background: #eaf4ed;
+  border-color: #bbd7c4;
+}
+
+.company-feed-notice {
+  align-items: center;
+  background: #fff8eb;
+  border: 1px solid #f0dfbd;
+  border-radius: 6px;
+  color: #6c6252;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-bottom: 1.1rem;
+  padding: .8rem 1rem;
+}
+
+.company-feed-notice > i {
+  color: #9a641e;
+}
+
+.company-feed-notice a {
+  color: var(--company-green);
+  font-size: .8rem;
+  font-weight: 700;
+  margin-left: auto;
+  text-decoration: none;
+}
+
+.company-movers-grid {
+  align-items: start;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.company-movers-panel {
+  background: #fff;
+  border: 1px solid var(--company-line);
+  border-radius: 7px;
+  min-width: 0;
+  overflow: hidden;
+  scroll-margin-top: 90px;
+}
+
+.company-movers-heading,
+.company-directory-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem 1.1rem;
+}
+
+.company-movers-heading {
+  border-bottom: 1px solid var(--company-line);
+}
+
+.company-movers-heading span,
+.company-directory-heading span {
+  color: var(--company-muted);
+  display: block;
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  margin-bottom: .25rem;
+  text-transform: uppercase;
+}
+
+.company-movers-heading h2,
+.company-directory-heading h2 {
+  color: var(--company-ink);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -.035em;
+  margin: 0;
+}
+
+.company-movers-heading h2 i {
+  color: var(--company-green);
+  margin-right: .3rem;
+}
+
+.company-movers-panel:last-child .company-movers-heading h2 i {
+  color: #bd4c46;
+}
+
+.company-movers-heading > a {
+  color: var(--company-green);
+  font-size: .75rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.company-movers-table {
+  font-size: .78rem;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.company-movers-table thead th {
+  background: #f8faf8;
+  border-bottom: 1px solid var(--company-line);
+  color: var(--company-muted);
+  font-size: .64rem;
+  font-weight: 750;
+  padding: .65rem .55rem;
+  text-transform: uppercase;
+}
+
+.company-movers-table tbody td {
+  border-color: #edf1ee;
+  color: #46574d;
+  padding: .7rem .55rem;
+}
+
+.company-movers-table tbody td:first-child {
+  color: var(--company-ink);
+  font-weight: 650;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.company-movers-table tbody td strong {
+  color: var(--company-ink);
+}
+
+.company-movers-empty,
+.company-directory-empty {
+  color: var(--company-muted);
+  font-size: .86rem;
+  margin: 0;
+  padding: 1rem 1.1rem;
+}
+
+.company-market-attribution {
+  color: var(--company-muted);
+  font-size: .72rem;
+  margin: .7rem 0 0;
+  text-align: right;
+}
+
+.company-market-updated {
+  color: var(--company-muted);
+  font-size: .76rem;
+  margin: -.55rem 1.1rem .8rem;
+}
+
+.company-directory-section {
+  border-top: 1px solid var(--company-line);
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  scroll-margin-top: 90px;
+}
+
+.company-directory-heading {
+  padding: 0 0 1rem;
+}
+
+.company-directory-section .form-control {
+  min-height: 44px;
+}
+
+@media (max-width: 800px) {
+  .company-movers-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .company-market-page {
+    padding-top: 1.4rem !important;
+  }
+
+  .company-movers-table {
+    font-size: .7rem;
+  }
+
+  .company-movers-table thead th {
+    font-size: .58rem;
+  }
+
+  .company-movers-table tbody td,
+  .company-movers-table thead th {
+    padding-inline: .4rem;
+  }
+}
