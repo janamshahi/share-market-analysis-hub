@@ -25,10 +25,20 @@ jobs:
         env:
           TIMEZONE: Asia/Kathmandu
           RUN_AT: '15:15'
+          DATA_SOURCE: nepse
+          SOURCE_URL: https://merolagani.com
           NEPSE_API_BASE_URL: ${{ vars.NEPSE_API_BASE_URL || 'https://www.nepalstock.com.np/api/' }}
           NEPSE_API_TOKEN: ${{ secrets.NEPSE_API_TOKEN }}
           POSTER_OUTPUT_DIR: posters
         run: python generate_daily_poster.py
+      - name: Save logs and failure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nepse-poster-logs
+          path: logs/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Commit generated poster and data
         if: success()
         run: |

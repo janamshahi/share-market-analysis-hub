@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Iterator
 
 from .market import MarketData
-
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily_market_data (
@@ -36,12 +36,20 @@ CREATE TABLE IF NOT EXISTS daily_market_data (
 """
 
 
-def connect(path: Path) -> sqlite3.Connection:
+@contextmanager
+def connect(path: Path) -> Iterator[sqlite3.Connection]:
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=30, isolation_level=None)
-    db.execute("PRAGMA journal_mode=WAL")
-    db.execute(SCHEMA)
-    return db
+    try:
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute(SCHEMA)
+        yield db
+    except Exception:
+        if db.in_transaction:
+            db.rollback()
+        raise
+    finally:
+        db.close()
 
 
 def already_generated(path: Path, market_date: str) -> bool:
@@ -51,7 +59,7 @@ def already_generated(path: Path, market_date: str) -> bool:
 
 
 def insert_generated(db: sqlite3.Connection, data: MarketData, poster_path: Path) -> None:
-    value: dict[str, Any] = data.as_json()
+    value = data.as_json()
     gainer, loser = value["top_gainer"], value["top_loser"]
     db.execute(
         """INSERT INTO daily_market_data (
