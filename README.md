@@ -33,8 +33,14 @@ Settings can be supplied through environment variables:
 
 The historical NEPSE chart and live top-gainer/top-loser lists use Merolagani market data; top movers are cached for 60 seconds. The homepage and Market News page show the latest Merolagani news feed, cached for 180 seconds, alongside editor-verified Market Desk articles. Official NEPSE summary metrics such as turnover require an authorized `NEPSE_API_TOKEN`. Demo database values are excluded from public market views.
 
+## Daily verified poster
+
+This repository also generates a real-data-only NEPSE Facebook poster and caption for review (it does not post to Facebook). See [poster_generator/README.md](poster_generator/README.md) for environment setup, commands, data validation, outputs, and the GitHub Actions schedule. Configure an authorized `NEPSE_API_TOKEN` secret for the daily workflow; no image is generated from missing, stale, or invalid data.
+
 ## Tests
 
 ```powershell
 python manage.py test
+python test_market_data.py
+python test_poster.py
 ```
