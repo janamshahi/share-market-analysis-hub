@@ -1,1 +1,35 @@
 
+name: Market Data Worker
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * 1-5"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check Python environment
+        run: |
+          python --version
+          echo "GitHub Actions worker is running."
+
+      - name: Check project files
+        run: |
+          test -f manage.py
+          test -f requirements.txt
+          echo "Project files found."
+
